@@ -56,6 +56,7 @@
   .btn { display: block; width: 100%; border: 0; border-radius: 16px; padding: 14px; font-size: 15px; font-weight: 800;
     background: var(--grad); color: #1b1530; cursor: pointer; margin-top: 16px; }
   .btn.ghost { background: var(--card2); color: var(--ink); }
+  .btn + .btn { margin-top: 10px; }
 
   /* курс */
   .rate-top { display: flex; justify-content: space-between; align-items: flex-start; }
@@ -186,6 +187,7 @@
         <p id="subText">—</p>
       </div>
     </div>
+    <button class="btn" id="trialBtn" style="display:none">🎁 Попробовать бесплатно</button>
     <button class="btn" id="subBtn" style="display:none">Выбрать тариф</button>
   </div>
 
@@ -226,7 +228,7 @@
       <div class="field-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div>
       <b>Минимальный флор модели (TON)</b>
     </div>
-    <input id="minFloor" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0">
+    <input id="minFloor" type="text" inputmode="decimal" placeholder="0">
     <div class="hint">0 — без ограничения</div>
   </div>
 
@@ -235,7 +237,7 @@
       <div class="field-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#f0a3d0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg></div>
       <b>Макс. редкость модели (%)</b>
     </div>
-    <input id="maxRarity" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0">
+    <input id="maxRarity" type="text" inputmode="decimal" placeholder="0">
     <div class="hint">0 — любая редкость. Например, 1 — только модели 1% и реже</div>
   </div>
 
@@ -265,6 +267,7 @@
   </div>
 
   <button class="btn" id="saveTpl">Сохранить заготовку</button>
+  <p class="hint" style="text-align:center;margin:8px 0 0">Откроется чат с ботом — нажмите «Отправить»</p>
   <button class="btn ghost" id="clearTpl">Очистить</button>
 </section>
 
@@ -287,7 +290,7 @@ if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#15131f'); tg.setBac
 
 // Данные приходят от бота в адресе (?d=...). Без них — демо-режим для просмотра.
 let D = { until: 0, forever: false, admin: false, paid_mode: true, filter: 'all', sym: 'GRAMUSDT',
-  min_floor: 0, max_rarity: 0, template: '', ideas: 'whytw0key',
+  min_floor: 0, max_rarity: 0, template: '', ideas: 'whytw0key', trial: false, trial_min: 30, bot: '',
   plans: [
     { key: '2days', name: '2 дня', price: 50, link: '' },
     { key: 'week', name: 'Неделя', price: 200, link: '' },
@@ -301,6 +304,16 @@ try {
 
 const $ = (id) => document.getElementById(id);
 const STAR = '<svg viewBox="0 0 24 24"><path fill="#ffd36b" d="m12 2.8 2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 17l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z"/></svg>';
+// Настройки передаются боту ссылкой: окошко закрывается, бот получает /start <данные>
+function toBot(payload) {
+  if (!tg || !tg.initData || !D.bot) { toast('Откройте приложение из бота, чтобы сохранить'); return; }
+  tg.openTelegramLink(`https://t.me/${D.bot}?start=${payload}`);
+  setTimeout(() => tg.close(), 300);
+}
+function num(v) {
+  const n = parseFloat(String(v || '0').replace(',', '.'));
+  return isFinite(n) && n > 0 ? String(Math.round(n * 100) / 100).replace('.', 'p') : '0';
+}
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); }
 function haptic(type) { try { tg.HapticFeedback.impactOccurred(type || 'light'); } catch (e) {} }
 
@@ -342,8 +355,17 @@ function renderSub() {
     $('subTitle').textContent = 'Без подписки';
     $('subText').textContent = 'Ник владельца и кнопка «Написать» скрыты';
     $('subBtn').style.display = 'block';
+    if (D.trial) {
+      $('trialBtn').style.display = 'block';
+      $('trialBtn').textContent = `🎁 Попробовать ${D.trial_min} мин бесплатно`;
+      $('subBtn').classList.add('ghost');
+    }
   }
 }
+$('trialBtn').onclick = () => {
+  haptic('medium');
+  toBot('trial');
+};
 $('subBtn').onclick = () => { haptic(); openTab('plans'); };
 
 const DAYS = { '2days': 2, week: 7, month: 30 };
@@ -371,8 +393,6 @@ function buy(p) {
         setTimeout(() => tg.close(), 1500);
       } else if (status === 'failed') toast('Оплата не прошла');
     });
-  } else if (tg && tg.initData && tg.sendData) {
-    tg.sendData(JSON.stringify({ action: 'buy', plan: p.key }));  // счёт придёт в чат
   } else toast('Откройте приложение из бота, чтобы оплатить');
 }
 
@@ -400,11 +420,7 @@ $('minFloor').value = D.min_floor || '';
 $('maxRarity').value = D.max_rarity || '';
 $('saveFilter').onclick = () => {
   haptic('medium');
-  const payload = { action: 'filter', value: chosen,
-    min_floor: parseFloat(($('minFloor').value || '0').replace(',', '.')) || 0,
-    max_rarity: parseFloat(($('maxRarity').value || '0').replace(',', '.')) || 0 };
-  if (tg && tg.initData && tg.sendData) tg.sendData(JSON.stringify(payload));
-  else toast('Откройте приложение из бота, чтобы сохранить');
+  toBot(`f-${chosen}-${num($('minFloor').value)}-${num($('maxRarity').value)}`);
 };
 
 // ---------- кабинет: заготовка сообщения
@@ -424,8 +440,11 @@ document.querySelectorAll('.tag').forEach(tag => tag.onclick = () => {
 });
 function sendTpl(text) {
   haptic('medium');
-  if (tg && tg.initData && tg.sendData) tg.sendData(JSON.stringify({ action: 'template', text }));
-  else toast('Откройте приложение из бота, чтобы сохранить');
+  if (!tg || !tg.initData || !D.bot) { toast('Откройте приложение из бота, чтобы сохранить'); return; }
+  // откроется чат с ботом, команда уже вписана — остаётся нажать «Отправить»
+  const cmd = '/template ' + (text || 'clear');
+  tg.openTelegramLink(`https://t.me/${D.bot}?text=${encodeURIComponent(cmd)}`);
+  setTimeout(() => tg.close(), 300);
 }
 $('saveTpl').onclick = () => sendTpl($('tpl').value.trim());
 $('clearTpl').onclick = () => { $('tpl').value = ''; renderPreview(); sendTpl(''); };
