@@ -90,6 +90,22 @@
     background: var(--grad); color: #1b1530; padding: 3px 8px; border-radius: 8px; }
   .tile.wide { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; justify-content: space-between; padding: 18px 16px; }
   .tile.wide .cost { margin-top: 0; }
+  .tile .gram { color: var(--muted); font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .tile.wide .gram { text-align: right; }
+  .sheet-bg { position: fixed; inset: 0; background: rgba(8,6,16,.6); backdrop-filter: blur(4px); z-index: 20;
+    display: none; align-items: flex-end; }
+  .sheet-bg.show { display: flex; animation: in .2s ease; }
+  .sheet { width: 100%; background: var(--bg2); border-top: 1px solid var(--line); border-radius: 26px 26px 0 0;
+    padding: 20px 16px 26px; }
+  .sheet h4 { margin: 0 0 4px; font-size: 19px; }
+  .sheet p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+  .pay { display: flex; align-items: center; gap: 12px; width: 100%; border: 1px solid var(--line); background: var(--card);
+    color: var(--ink); border-radius: 18px; padding: 15px 16px; font: inherit; font-weight: 800; font-size: 16px;
+    cursor: pointer; margin-bottom: 10px; text-align: left; }
+  .pay small { display: block; color: var(--muted); font-weight: 600; font-size: 12px; }
+  .pay .ic { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex: none; font-size: 18px; }
+  .pay .ic.star { background: rgba(255,211,107,.15); }
+  .pay .ic.gram { background: rgba(77,152,255,.18); }
   .perks { list-style: none; margin: 0; padding: 0; }
   .perks li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; color: #d9d3f5; font-size: 14px; }
   .perks li + li { border-top: 1px solid var(--line); }
@@ -221,7 +237,7 @@
 <!-- ТАРИФЫ -->
 <section class="tab" id="tab-plans">
   <h3>Тарифы</h3>
-  <p class="sub-h">Оплата звёздами Telegram, доступ открывается сразу</p>
+  <p class="sub-h">Звёздами Telegram или GRAM (сеть TON) — подписка включается автоматически</p>
   <div class="grid" id="plans"></div>
   <div class="card" style="margin-top:14px">
     <ul class="perks">
@@ -286,7 +302,7 @@
   <button class="btn ghost" id="clearTpl">Очистить</button>
 </section>
 
-<div style="text-align:center;color:#5c5578;font-size:11px;margin-top:18px">Gift Tracker · версия 9</div>
+<div style="text-align:center;color:#5c5578;font-size:11px;margin-top:18px">Gift Tracker · версия 10</div>
 
 <nav>
   <button class="on" data-tab="home">
@@ -298,6 +314,16 @@
   <button data-tab="cabinet">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Кабинет</button>
 </nav>
+
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet">
+    <h4 id="sheetTitle">Тариф</h4>
+    <p>Выберите способ оплаты</p>
+    <button class="pay" id="payStars"><span class="ic star">⭐</span><span><span id="payStarsText">—</span><small>Telegram Stars, прямо здесь</small></span></button>
+    <button class="pay" id="payGram"><span class="ic gram">💎</span><span><span id="payGramText">—</span><small>Перевод в сети TON с кодом в комментарии</small></span></button>
+    <button class="btn ghost" id="sheetClose">Отмена</button>
+  </div>
+</div>
 
 <div class="toast" id="toast"></div>
 
@@ -386,22 +412,38 @@ function renderSub() {
 
 $('subBtn').onclick = () => { haptic(); openTab('plans'); };
 
-const DAYS = { '2days': 2, week: 7, month: 30 };
+function fmtTon(x) { return String(Math.round(x * 1e4) / 1e4); }
 function renderPlans() {
   const box = $('plans'); box.innerHTML = '';
   D.plans.forEach(p => {
     const el = document.createElement('div');
     const wide = p.key === 'forever' || p.key === 'month';
     el.className = 'tile' + (p.key === 'month' ? ' hit' : '') + (wide ? ' wide' : '');
-    const per = DAYS[p.key] ? `${Math.round(p.price / DAYS[p.key])} ⭐ в день` : 'одна оплата, без продлений';
+    const per = p.days >= 1 ? `${Math.round(p.price / p.days)} ⭐ в день`
+              : p.days > 0 ? 'чтобы попробовать' : 'одна оплата, без продлений';
     el.innerHTML = (p.key === 'month' ? '<span class="badge">ВЫГОДНЕЕ</span>' : '') +
       `<div><div class="period">${p.name}</div><div class="per">${per}</div></div>
-       <div class="cost">${STAR}${p.price}</div>`;
-    el.onclick = () => buy(p);
+       <div><div class="cost">${STAR}${p.price}</div>${p.ton ? `<div class="gram">или ${fmtTon(p.ton)} GRAM</div>` : ''}</div>`;
+    el.onclick = () => choose(p);
     box.appendChild(el);
   });
 }
-function buy(p) {
+let current = null;
+function choose(p) {
+  haptic();
+  current = p;
+  $('sheetTitle').textContent = 'Тариф: ' + p.name;
+  $('payStarsText').textContent = `Оплатить ${p.price} ⭐`;
+  $('payGram').style.display = p.ton ? 'flex' : 'none';
+  if (p.ton) $('payGramText').textContent = `Оплатить ${fmtTon(p.ton)} GRAM`;
+  $('sheetBg').classList.add('show');
+}
+function closeSheet() { $('sheetBg').classList.remove('show'); }
+$('sheetClose').onclick = closeSheet;
+$('sheetBg').onclick = (e) => { if (e.target.id === 'sheetBg') closeSheet(); };
+$('payStars').onclick = () => { closeSheet(); buyStars(current); };
+$('payGram').onclick = () => { closeSheet(); toBot('ton-' + current.key, 'Открываю оплату GRAM…'); };
+function buyStars(p) {
   haptic('medium');
   if (tg && p.link && tg.openInvoice) {
     tg.openInvoice(p.link, (status) => {
