@@ -225,8 +225,8 @@
   <div class="grid" id="plans"></div>
   <div class="card" style="margin-top:14px">
     <ul class="perks">
-      <li><i>@</i>Ник владельца в каждом уведомлении</li>
-      <li><i>✉</i>Кнопка «Написать владельцу» в один тап</li>
+      <li><i>🎲</i>Кнопка «Участвовать» в каждом уведомлении</li>
+      <li><i>✉</i>Победитель получает @ник и кнопку «Написать» с вашей заготовкой</li>
       <li><i>?</i>Проверка любого подарка командой /check</li>
     </ul>
   </div>
@@ -262,7 +262,7 @@
 <!-- КАБИНЕТ -->
 <section class="tab" id="tab-cabinet">
   <h3>Личный кабинет</h3>
-  <p class="sub-h">Заготовка сообщения: нажимаете «Написать владельцу» — открывается чат, текст уже вставлен, остаётся отправить</p>
+  <p class="sub-h">Заготовка сообщения: выиграли розыгрыш, нажимаете «Написать» — открывается чат, текст уже вставлен, остаётся отправить</p>
 
   <div class="field">
     <div class="field-head">
@@ -277,7 +277,7 @@
       <span class="tag" data-v="{pattern}">+ узор</span>
       <span class="tag" data-v="{link}">+ ссылка</span>
     </div>
-    <div class="hint">Пример, как увидит владелец:</div>
+    <div class="hint">Пример, как увидит тот, кто улучшил:</div>
     <div class="preview" id="tplPreview"></div>
   </div>
 
@@ -286,7 +286,7 @@
   <button class="btn ghost" id="clearTpl">Очистить</button>
 </section>
 
-<div style="text-align:center;color:#5c5578;font-size:11px;margin-top:18px">Gift Tracker · версия 7</div>
+<div style="text-align:center;color:#5c5578;font-size:11px;margin-top:18px">Gift Tracker · версия 9</div>
 
 <nav>
   <button class="on" data-tab="home">
@@ -375,7 +375,7 @@ function renderSub() {
   } else {
     setRing(0, '0', 'дн.');
     $('subTitle').textContent = 'Без подписки';
-    $('subText').textContent = 'Ник владельца и кнопка «Написать» скрыты';
+    $('subText').textContent = 'Кнопка «Участвовать» доступна по подписке';
     $('subBtn').style.display = 'block';
     if (D.trial) {
       $('trialHint').style.display = 'block';
