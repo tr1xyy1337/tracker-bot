@@ -60,6 +60,11 @@
 
   /* курс */
   .rate-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .coin-row { display: flex; align-items: center; gap: 12px; }
+  .coin { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; overflow: hidden;
+    background: radial-gradient(circle at 35% 30%, #5fb0ff, #1f6fe8 70%); box-shadow: 0 6px 16px rgba(47,123,255,.35); }
+  .coin img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .coin svg { width: 24px; height: 24px; }
   .price { font-size: 32px; font-weight: 800; letter-spacing: -1px; margin-top: 6px; }
   .chg { font-weight: 800; font-size: 13px; padding: 5px 10px; border-radius: 10px; }
   .chg.up { color: var(--mint); background: rgba(110,231,183,.12); }
@@ -187,15 +192,25 @@
         <p id="subText">—</p>
       </div>
     </div>
-    <button class="btn" id="trialBtn" style="display:none">🎁 Попробовать бесплатно</button>
+    <div id="trialHint" style="display:none;margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(255,211,107,.1);border:1px solid rgba(255,211,107,.25);font-size:14px">
+      🎁 Бесплатно на <b id="trialMin">30</b> минут: напишите боту <b>/freetrial</b></div>
     <button class="btn" id="subBtn" style="display:none">Выбрать тариф</button>
   </div>
 
   <div class="card">
     <div class="rate-top">
-      <div>
-        <div class="label" id="rateTitle">Курс GRAM</div>
-        <div id="ratePrice" class="price">—</div>
+      <div class="coin-row">
+        <!-- Иконка монеты: если рядом с index.html лежит coin.png (например, официальный значок GRAM),
+             показывается он; иначе — нейтральная монета -->
+        <div class="coin" id="coin">
+          <img src="coin.png" alt="" onerror="this.remove(); document.getElementById('coinFallback').style.display='block'">
+          <svg id="coinFallback" style="display:none" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8.5"/><path d="M15 9.2a3.6 3.6 0 1 0 0 5.6V12h-2.6"/></svg>
+        </div>
+        <div>
+          <div class="label" id="rateTitle">Курс GRAM</div>
+          <div id="ratePrice" class="price">—</div>
+        </div>
       </div>
       <div id="rateChg"></div>
     </div>
@@ -271,7 +286,7 @@
   <button class="btn ghost" id="clearTpl">Очистить</button>
 </section>
 
-<div style="text-align:center;color:#5c5578;font-size:11px;margin-top:18px">Gift Tracker · версия 5</div>
+<div style="text-align:center;color:#5c5578;font-size:11px;margin-top:18px">Gift Tracker · версия 7</div>
 
 <nav>
   <button class="on" data-tab="home">
@@ -363,16 +378,12 @@ function renderSub() {
     $('subText').textContent = 'Ник владельца и кнопка «Написать» скрыты';
     $('subBtn').style.display = 'block';
     if (D.trial) {
-      $('trialBtn').style.display = 'block';
-      $('trialBtn').textContent = `🎁 Попробовать ${D.trial_min} мин бесплатно`;
-      $('subBtn').classList.add('ghost');
+      $('trialHint').style.display = 'block';
+      $('trialMin').textContent = D.trial_min;
     }
   }
 }
-$('trialBtn').onclick = () => {
-  haptic('medium');
-  toBot('trial', 'Включаю пробный период…');
-};
+
 $('subBtn').onclick = () => { haptic(); openTab('plans'); };
 
 const DAYS = { '2days': 2, week: 7, month: 30 };
